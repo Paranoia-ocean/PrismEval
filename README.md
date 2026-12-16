@@ -10,6 +10,8 @@ pinned: false
 
 # PrismEval — LLM 评测与可观测平台
 
+> **在线互动演示（GitHub Pages，免登录秒开）**：https://paranoia-ocean.github.io/PrismEval/
+
 **PrismEval** 是一个面向大模型应用落地与评测工程的全栈式 **LLM 评测、实验对比与 Badcase 人机校准平台**（FastAPI + SQLite + SSE + React + TypeScript + Tailwind CSS + Recharts）。
 
 它不仅能够在线发起多线程并发评测、流式追踪每一条模型 Trace，还内置了纯 Python 精确统计引擎（Wilson 95% 置信区间、McNemar 精确配对检验、卡方选项位置偏置审计、Cohen's $\kappa$ 与交互式混淆矩阵），完整打通 **「数据集导入 → Prompt 版本实验 → 实时流式评测 → A/B 统计检验 → LLM-as-a-Judge 自动归因 → 人工复核校准 → 导出 SFT/RAG 数据」** 的工程闭环。

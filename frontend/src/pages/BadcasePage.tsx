@@ -176,18 +176,18 @@ export function BadcasePage({ initialRunId }: { initialRunId?: number }) {
             {judging ? '正在自动归因...' : '一键 LLM-as-a-Judge (最多20条)'}
           </button>
 
-          <a
-            href={`/api/badcases/export?fmt=jsonl${selectedRunId ? `&run_id=${selectedRunId}` : ''}`}
+          <button
+            onClick={() => api.downloadBadcases('jsonl', selectedRunId)}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-200 hover:border-indigo-500"
           >
             <Download className="h-3.5 w-3.5" /> 导出 JSONL
-          </a>
-          <a
-            href={`/api/badcases/export?fmt=csv${selectedRunId ? `&run_id=${selectedRunId}` : ''}`}
+          </button>
+          <button
+            onClick={() => api.downloadBadcases('csv', selectedRunId)}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-200 hover:border-indigo-500"
           >
             <Download className="h-3.5 w-3.5" /> CSV
-          </a>
+          </button>
         </div>
       </div>
 

@@ -48,7 +48,7 @@ export function RunnerPage({ onRunFinished }: { onRunFinished?: () => void }) {
   const [liveStatus, setLiveStatus] = useState<string>('idle');
   const [liveProgress, setLiveProgress] = useState({ completed: 0, total: 0, accuracy: 0, avgLatency: 0 });
   const [liveTraces, setLiveTraces] = useState<LiveTraceEvent[]>([]);
-  const esRef = useRef<EventSource | null>(null);
+  const unsubRef = useRef<(() => void) | null>(null);
 
   // Prompt editor state
   const [editingPrompt, setEditingPrompt] = useState<Partial<PromptTemplate> | null>(null);
@@ -75,7 +75,7 @@ export function RunnerPage({ onRunFinished }: { onRunFinished?: () => void }) {
   useEffect(() => {
     loadAll();
     return () => {
-      esRef.current?.close();
+      unsubRef.current?.();
     };
   }, []);
 
@@ -84,68 +84,57 @@ export function RunnerPage({ onRunFinished }: { onRunFinished?: () => void }) {
   const selectedDataset = datasets.find((d) => d.id === datasetId);
 
   const attachStream = (run: RunSummary) => {
-    esRef.current?.close();
+    unsubRef.current?.();
     setActiveRun(run);
     setLiveStatus('running');
     setLiveTraces([]);
     setLiveProgress({ completed: 0, total: run.total_items, accuracy: 0, avgLatency: 0 });
 
-    const es = new EventSource(`/api/runs/${run.id}/stream`);
-    esRef.current = es;
-
-    es.addEventListener('snapshot', (ev) => {
-      const d = JSON.parse((ev as MessageEvent).data);
-      setLiveStatus(d.status);
-      setLiveProgress({
-        completed: d.completed_items,
-        total: d.total_items,
-        accuracy: d.accuracy,
-        avgLatency: d.avg_latency_sec || 0,
-      });
-      if (Array.isArray(d.recent_traces) && d.recent_traces.length > 0) {
-        setLiveTraces((prev) => {
-          const seen = new Set(prev.map((x) => x.trace_id));
-          const merged = [...prev];
-          for (const tr of d.recent_traces as LiveTraceEvent[]) {
-            if (!seen.has(tr.trace_id)) {
-              merged.push(tr);
-              seen.add(tr.trace_id);
-            }
-          }
-          return merged.slice(0, 60);
+    unsubRef.current = api.subscribeRunStream(run.id, {
+      onSnapshot: (d) => {
+        setLiveStatus(d.status);
+        setLiveProgress({
+          completed: d.completed_items,
+          total: d.total_items,
+          accuracy: d.accuracy,
+          avgLatency: d.avg_latency_sec || 0,
         });
-      }
-    });
-
-    es.addEventListener('trace', (ev) => {
-      const d = JSON.parse((ev as MessageEvent).data);
-      setLiveProgress({
-        completed: d.completed_items,
-        total: d.total_items,
-        accuracy: d.accuracy,
-        avgLatency: d.avg_latency_sec,
-      });
-      setLiveTraces((prev) => {
-        if (prev.some((x) => x.trace_id === d.trace_id)) return prev;
-        return [d, ...prev].slice(0, 60);
-      });
-    });
-
-    es.addEventListener('done', (ev) => {
-      const d = JSON.parse((ev as MessageEvent).data);
-      setLiveStatus(d.status);
-      setLiveProgress((prev) => ({
-        ...prev,
-        completed: d.completed_items,
-        total: d.total_items,
-        accuracy: d.accuracy,
-      }));
-      es.close();
-      onRunFinished?.();
-    });
-
-    es.addEventListener('error', () => {
-      es.close();
+        if (Array.isArray(d.recent_traces) && d.recent_traces.length > 0) {
+          setLiveTraces((prev) => {
+            const seen = new Set(prev.map((x) => x.trace_id));
+            const merged = [...prev];
+            for (const tr of d.recent_traces as LiveTraceEvent[]) {
+              if (!seen.has(tr.trace_id)) {
+                merged.push(tr);
+                seen.add(tr.trace_id);
+              }
+            }
+            return merged.slice(0, 60);
+          });
+        }
+      },
+      onTrace: (d) => {
+        setLiveProgress({
+          completed: d.completed_items,
+          total: d.total_items,
+          accuracy: d.accuracy,
+          avgLatency: d.avg_latency_sec,
+        });
+        setLiveTraces((prev) => {
+          if (prev.some((x) => x.trace_id === d.trace_id)) return prev;
+          return [d, ...prev].slice(0, 60);
+        });
+      },
+      onDone: (d) => {
+        setLiveStatus(d.status);
+        setLiveProgress((prev) => ({
+          ...prev,
+          completed: d.completed_items,
+          total: d.total_items,
+          accuracy: d.accuracy,
+        }));
+        onRunFinished?.();
+      },
     });
   };
 

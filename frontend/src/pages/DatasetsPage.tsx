@@ -74,9 +74,13 @@ export function DatasetsPage() {
 
   const handleDelete = async (ds: DatasetSummary) => {
     if (!confirm(`确定删除数据集 “${ds.name}” 及关联实验吗？`)) return;
-    await api.deleteDataset(ds.id);
-    setSelectedId(0);
-    await loadDatasets();
+    try {
+      await api.deleteDataset(ds.id);
+      setSelectedId(0);
+      await loadDatasets();
+    } catch (err) {
+      alert((err as Error).message);
+    }
   };
 
   return (

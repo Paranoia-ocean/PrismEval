@@ -1,3 +1,4 @@
+import { demoEngine, type StreamHandlers } from './demo/demoEngine';
 import type {
   BadcaseRow,
   CalibrationResponse,
@@ -10,6 +11,8 @@ import type {
   RunSummary,
   TaxonomyItem,
 } from './types';
+
+export const IS_STATIC_DEMO = import.meta.env.VITE_STATIC_DEMO === 'true';
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
@@ -26,7 +29,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export const api = {
+const serverApi = {
   getHealth: () =>
     request<{ status: string; service: string; demo_mode: boolean; datasets: number; runs: number; traces: number }>(
       '/api/health',
@@ -36,7 +39,6 @@ export const api = {
 
   getTaxonomy: () => request<{ taxonomy: TaxonomyItem[] }>('/api/meta/taxonomy'),
 
-  // Providers
   listProviders: () => request<ProviderConfig[]>('/api/providers'),
   createProvider: (body: Partial<ProviderConfig> & { api_key?: string }) =>
     request<ProviderConfig>('/api/providers', {
@@ -58,7 +60,6 @@ export const api = {
       { method: 'POST' },
     ),
 
-  // Datasets
   listDatasets: () => request<DatasetSummary[]>('/api/datasets'),
   listDatasetItems: (id: number, params?: { domain?: string; q?: string; offset?: number; limit?: number }) => {
     const sp = new URLSearchParams();
@@ -76,7 +77,6 @@ export const api = {
   deleteDataset: (id: number) =>
     request<{ deleted: boolean }>(`/api/datasets/${id}`, { method: 'DELETE' }),
 
-  // Prompts
   listPrompts: () => request<PromptTemplate[]>('/api/prompts'),
   createPrompt: (body: Omit<PromptTemplate, 'id' | 'created_at'>) =>
     request<PromptTemplate>('/api/prompts', {
@@ -93,7 +93,6 @@ export const api = {
   deletePrompt: (id: number) =>
     request<{ deleted: boolean }>(`/api/prompts/${id}`, { method: 'DELETE' }),
 
-  // Runs
   listRuns: (datasetId?: number) =>
     request<RunSummary[]>(`/api/runs${datasetId ? `?dataset_id=${datasetId}` : ''}`),
   startRun: (body: {
@@ -112,19 +111,28 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     }),
+  subscribeRunStream: (runId: number, handlers: StreamHandlers): (() => void) => {
+    const es = new EventSource(`/api/runs/${runId}/stream`);
+    es.addEventListener('snapshot', (ev) => handlers.onSnapshot?.(JSON.parse((ev as MessageEvent).data)));
+    es.addEventListener('trace', (ev) => handlers.onTrace?.(JSON.parse((ev as MessageEvent).data)));
+    es.addEventListener('done', (ev) => {
+      handlers.onDone?.(JSON.parse((ev as MessageEvent).data));
+      es.close();
+    });
+    es.addEventListener('error', () => es.close());
+    return () => es.close();
+  },
   cancelRun: (id: number) =>
     request<{ cancel_requested: boolean }>(`/api/runs/${id}/cancel`, { method: 'POST' }),
   deleteRun: (id: number) =>
     request<{ deleted: boolean }>(`/api/runs/${id}`, { method: 'DELETE' }),
 
-  // Compare
   compareRuns: (runA: number, runB: number, diffFilter = 'all', domain = '') => {
     const sp = new URLSearchParams({ run_a: String(runA), run_b: String(runB), diff_filter: diffFilter });
     if (domain) sp.set('domain', domain);
     return request<CompareResponse>(`/api/compare?${sp.toString()}`);
   },
 
-  // Badcases
   listBadcases: (params: {
     run_id?: number;
     domain?: string;
@@ -159,4 +167,9 @@ export const api = {
     ),
   getCalibration: (runId?: number) =>
     request<CalibrationResponse>(`/api/badcases/calibration${runId ? `?run_id=${runId}` : ''}`),
+  downloadBadcases: async (fmt: 'jsonl' | 'csv', runId?: number) => {
+    window.location.href = `/api/badcases/export?fmt=${fmt}${runId ? `&run_id=${runId}` : ''}`;
+  },
 };
+
+export const api = IS_STATIC_DEMO ? demoEngine : serverApi;
