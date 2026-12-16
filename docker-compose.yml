@@ -1,0 +1,18 @@
+services:
+  prismeval:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: prismeval
+    restart: unless-stopped
+    ports:
+      - "8000:7860"
+    environment:
+      - PORT=7860
+      - PRISMEVAL_DEMO_MODE=true
+      - PRISMEVAL_DB_PATH=/app/data/prismeval.db
+      # 如需在私有服务器上开放真实 LLM API 调用，请将上面改为 false 并填写以下变量：
+      # - PRISMEVAL_DEFAULT_BASE_URL=https://api.siliconflow.cn/v1
+      # - PRISMEVAL_DEFAULT_API_KEY=sk-xxxx
+    volumes:
+      - ./data:/app/data

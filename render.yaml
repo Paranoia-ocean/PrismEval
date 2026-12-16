@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: prismeval
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /api/health
+    envVars:
+      - key: PRISMEVAL_DEMO_MODE
+        value: "true"
+      - key: PRISMEVAL_DB_PATH
+        value: "/app/data/prismeval.db"

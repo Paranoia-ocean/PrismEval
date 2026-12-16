@@ -1,0 +1,24 @@
+# Python virtual environments & caches
+backend/.venv/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node modules & local dist (rebuilt cleanly in Stage 1)
+frontend/node_modules/
+frontend/dist/
+
+# Local secrets & runtime SQLite databases
+.env
+backend/.env
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Git & IDE
+.git/
+.gitignore
+.vscode/
+.idea/
+start.bat
