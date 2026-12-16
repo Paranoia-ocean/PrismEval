@@ -1,3 +1,13 @@
+---
+title: PrismEval
+emoji: 🔬
+colorFrom: indigo
+colorTo: cyan
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # PrismEval — LLM 评测与可观测平台
 
 **PrismEval** 是一个面向大模型应用落地与评测工程的全栈式 **LLM 评测、实验对比与 Badcase 人机校准平台**（FastAPI + SQLite + SSE + React + TypeScript + Tailwind CSS + Recharts）。
